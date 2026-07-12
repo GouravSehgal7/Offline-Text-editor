@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Offline Web Editor
 
-## Getting Started
+A browser-based offline HTML editor that lets you create, edit, and manage files directly from a local folder on your device.
 
-First, run the development server:
+The goal of this project is to provide a lightweight editing experience where your files stay on your machine instead of being uploaded to any server. It uses the browser's File System Access API to securely connect with a user-selected folder and perform file operations directly from the web application.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Features
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+* Edit HTML files directly from your local folder
+* Create new files
+* Rename files
+* Delete files
+* Open previously used folders after refresh
+* Offline-first workflow
+* Data remains stored on your device
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How to Use
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 1. Select a Folder
 
-## Learn More
+* Open the application.
+* Click the **Select Folder** button.
+* Choose the folder where you want to store your files.
+* Allow permission when the browser asks.
 
-To learn more about Next.js, take a look at the following resources:
+The selected folder will be remembered for future sessions.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 2. Open a File
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+* The editor will display available HTML files from the selected folder.
+* Click on any file to open it in the editor.
+* Make your changes.
 
-## Deploy on Vercel
+### 3. Create a New File
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+* Click **+ New File**.
+* Enter the file name.
+* Press Enter or click the create button.
+* The new HTML file will be created inside the selected folder.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 4. Rename a File
+
+* Hover over a file in the sidebar.
+* Click the rename icon.
+* Enter the new name.
+* Press Enter to save the change.
+
+### 5. Delete a File
+
+* Hover over a file.
+* Click the delete icon.
+* Confirm deletion.
+
+### 6. Switch or Disconnect Folder
+
+* Use **Switch** to select another folder.
+* Use **✕** to disconnect the current folder from the application.
+
+## Storage & Privacy
+
+* Your files are never uploaded to a server.
+* All file operations happen directly between your browser and your selected folder.
+* Folder access is controlled by browser permissions.
+* Application settings are stored locally using IndexedDB.
+
+## Requirements
+
+A browser supporting the File System Access API is required.
+
+Recommended browsers:
+
+* Google Chrome
+* Microsoft Edge
