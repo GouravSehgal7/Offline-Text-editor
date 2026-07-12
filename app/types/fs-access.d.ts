@@ -5,6 +5,7 @@ interface FileSystemHandle {
   kind: "file" | "directory";
   name: string;
   requestPermission(descriptor?: { mode?: "read" | "readwrite" }): Promise<PermissionStatus>;
+  queryPermission(descriptor?: {mode?: "read" | "readwrite"}): Promise<PermissionState>;
   isSameEntry(other: FileSystemHandle): Promise<boolean>;
   remove(): Promise<void>;
 }
