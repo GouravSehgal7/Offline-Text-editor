@@ -21,6 +21,21 @@ async function getStoredFolderHandle(): Promise<FileSystemDirectoryHandle | null
   }
 }
 
+export async function ensureFolderPermission(
+  handle: FileSystemDirectoryHandle
+): Promise<boolean> {
+  const permission = await handle.queryPermission({
+    mode: "readwrite",
+  });
+  if (permission === "granted") {
+    return true;
+  }
+  const requested = await handle.requestPermission({
+    mode: "readwrite",
+  });
+  return requested.state === "granted";
+}
+
 export async function requestFolderPermission(
   handle: FileSystemDirectoryHandle
 ): Promise<boolean> {

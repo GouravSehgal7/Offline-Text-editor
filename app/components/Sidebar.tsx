@@ -13,6 +13,7 @@ import {
   getLastOpenedFile,
   clearStoredFolder,
   FileEntry,
+  ensureFolderPermission,
 } from "@/app/lib/filesystem";
 
 interface SidebarProps {
@@ -37,6 +38,8 @@ export default function Sidebar({
 
   const refreshFiles = useCallback(async (handle: FileSystemDirectoryHandle) => {
     const entries = await listFiles(handle);
+    const allowed = ensureFolderPermission(handle)
+    if(!allowed) alert("folder permission could not be auto discribed")
     setFiles(entries);
   }, []);
 
@@ -94,6 +97,12 @@ export default function Sidebar({
 
   const handleCreateFile = async () => {
     if (!dirHandle || !newFileName.trim()) return;
+    const allowed = await ensureFolderPermission(dirHandle);
+
+    if (!allowed) {
+      alert("Folder permission required");
+      return;
+    }
     const name = newFileName.trim();
     await createFile(dirHandle, name);
     const finalName = name.endsWith(".html") ? name : `${name}.html`;
@@ -108,6 +117,11 @@ export default function Sidebar({
 
   const handleDeleteFile = async (entry: FileEntry) => {
     if (!dirHandle) return;
+    const allowed = await ensureFolderPermission(dirHandle);
+    if (!allowed) {
+      alert("Folder permission required");
+      return;
+    }
     const confirm = window.confirm(`Delete "${entry.name}"?`);
     if (!confirm) return;
     await deleteFile(dirHandle, entry.name);
@@ -119,6 +133,11 @@ export default function Sidebar({
 
   const handleRename = async (entry: FileEntry) => {
     if (!dirHandle || !renameValue.trim()) return;
+    const allowed = await ensureFolderPermission(dirHandle);
+    if (!allowed) {
+      alert("Folder permission required");
+      return;
+    }
     const newName = renameValue.trim();
     await renameFile(dirHandle, entry.name, newName);
     const finalName = newName.endsWith(".html") ? newName : `${newName}.html`;
