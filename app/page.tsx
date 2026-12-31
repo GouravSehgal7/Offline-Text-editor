@@ -27,7 +27,7 @@ const faqs = [
   {
     question: "Is this HTML editor really offline?",
     answer:
-      "Yes. The editor runs in your browser and uses the browser's File System Access API to read and write files in a folder you choose. Your documents are never uploaded to a server, and no account or internet connection is required once the page is loaded.",
+      "Yes. The editor runs entirely in your browser and uses the File System Access API to read and write files in a folder you choose. Your documents are never uploaded to a server, and no account or internet connection is required once the page is loaded.",
   },
   {
     question: "Where are my files saved?",
@@ -53,6 +53,16 @@ const faqs = [
     question: "Does the editor work on mobile?",
     answer:
       "The interface is responsive on phones and tablets, with a slide-out file sidebar and a compact toolbar. On Android, Chrome 132+ and Samsung Internet 29+ support local folder editing; folder permissions must be granted again after a refresh on Android.",
+  },
+  {
+    question: "Can I use the editor on a Chromebook or Linux machine?",
+    answer:
+      "Yes. Any device with a modern Chromium‑based browser (Chrome, Edge, Brave, Opera) and HTTPS or localhost access can run the editor. The File System Access API is supported on desktop Linux distributions that allow folder picker permissions.",
+  },
+  {
+    question: "Will the editor slow down my computer?",
+    answer:
+      "No. The editor is a static web page that runs entirely in your browser; it does not consume CPU or memory outside the tab, and it does not send any data to a remote server.",
   },
 ];
 
@@ -172,9 +182,9 @@ export default function HomePage() {
               <h1 id="hero-heading" className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-tight text-foreground">
                 Edit local HTML files privately in your browser
               </h1>
-              <p className="mt-5 text-base sm:text-lg text-muted leading-relaxed">
-                {SITE_DESCRIPTION} Open a folder, write rich HTML content, and save directly to your own storage with a simple, responsive editor.
-              </p>
+<p className="mt-5 text-base sm:text-lg text-muted leading-relaxed">
+              Edit HTML files locally with this free offline HTML editor — no uploads, no cloud, just your browser. Open a folder, create, format, and save .html files directly on your computer or Android device. A private, fast, and lightweight editor for developers, students, and anyone who wants to code without a server. Try the offline HTML editor today and keep your files to yourself.
+            </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link
                   href="/editor"
