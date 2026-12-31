@@ -15,6 +15,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  verification: {
+    google: 'oaIRMayhGFEGfuqC-Igai2DNQyBCEqr9uCk5CDvIqt8',
+  },
+
   metadataBase: new URL(siteUrl()),
   title: {
     default: `${SITE_NAME} | Private Offline HTML Editor`,
