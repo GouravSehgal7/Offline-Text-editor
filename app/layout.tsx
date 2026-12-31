@@ -85,6 +85,7 @@ export default function RootLayout({
   return (
     <>
       <Head>
+        <meta name="google-site-verification" content="oaIRMayhGFEGfuqC-Igai2DNQyBCEqr9uCk5CDvIqt8" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
       </Head>
       <html
