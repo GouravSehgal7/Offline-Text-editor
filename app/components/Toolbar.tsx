@@ -7,6 +7,8 @@ interface ToolbarProps {
   editor: Editor;
   onSave: () => void;
   fileName: string | null;
+  isModified: boolean;
+  onMenuClick: () => void;
 }
 
 const COLORS = [
@@ -58,7 +60,26 @@ function ToolbarButton({
 }
 
 function ToolbarDivider() {
-  return <div className="w-px h-6 bg-border mx-1" />;
+  return <div className="w-px h-6 bg-border mx-1 shrink-0" />;
+}
+
+function SaveButton({
+  onClick,
+  className = "",
+}: {
+  onClick: () => void;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`px-4 py-1.5 text-sm font-medium bg-accent text-white rounded hover:bg-accent-hover transition-colors cursor-pointer shrink-0 ${className}`}
+      title="Save (Ctrl+S)"
+    >
+      Save
+    </button>
+  );
 }
 
 function Dropdown({
@@ -94,7 +115,13 @@ function Dropdown({
   );
 }
 
-export default function Toolbar({ editor, onSave, fileName }: ToolbarProps) {
+export default function Toolbar({
+  editor,
+  onSave,
+  fileName,
+  isModified,
+  onMenuClick,
+}: ToolbarProps) {
   const setLink = useCallback(() => {
     const previousUrl = editor.getAttributes("link").href;
     const url = window.prompt("Enter URL:", previousUrl);
@@ -121,12 +148,41 @@ export default function Toolbar({ editor, onSave, fileName }: ToolbarProps) {
   );
 
   return (
-    <div className="flex flex-wrap items-center gap-0.5 px-3 py-2 bg-toolbar-bg border border-border rounded-t-lg">
-      {/* File name */}
-      <span className="text-sm text-muted font-mono mr-2 truncate max-w-[180px]">
-        {fileName || "Untitled"}
-      </span>
-      <ToolbarDivider />
+    <div className="flex flex-col gap-1 md:flex-row md:flex-wrap md:items-center md:gap-0.5 px-2 py-1.5 md:px-3 md:py-2 bg-toolbar-bg border border-border rounded-t-lg">
+      <div className="flex items-center gap-2 w-full md:contents">
+        <button
+          type="button"
+          onClick={onMenuClick}
+          className="md:hidden p-1.5 rounded text-foreground hover:bg-hover-bg cursor-pointer shrink-0"
+          title="Files"
+          aria-label="Toggle file sidebar"
+        >
+          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path strokeLinecap="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <div className="flex items-center gap-2 mr-2 min-w-0 flex-1 md:flex-none">
+          <span className="text-sm text-muted font-mono truncate max-w-[180px]">
+            {fileName || "Untitled"}
+          </span>
+          {(fileName || isModified) && (
+            <span
+              className={`shrink-0 text-[11px] px-2 py-0.5 rounded-full border ${
+                isModified
+                  ? "text-amber-700 bg-amber-50 border-amber-200"
+                  : "text-green-700 bg-green-50 border-green-200"
+              }`}
+              title={isModified ? "You have unsaved changes" : "All changes saved"}
+            >
+              {isModified ? "Unsaved" : "Saved"}
+            </span>
+          )}
+        </div>
+        <SaveButton onClick={onSave} className="md:hidden" />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-0.5 md:contents">
+        <div className="hidden md:block"><ToolbarDivider /></div>
 
       {/* Heading */}
       <Dropdown
@@ -410,17 +466,9 @@ export default function Toolbar({ editor, onSave, fileName }: ToolbarProps) {
         ▦
       </ToolbarButton>
 
-      <div className="flex-1" />
-
-      {/* Save */}
-      <button
-        type="button"
-        onClick={onSave}
-        className="px-4 py-1.5 text-sm font-medium bg-accent text-white rounded hover:bg-accent-hover transition-colors cursor-pointer"
-        title="Save (Ctrl+S)"
-      >
-        Save
-      </button>
+        <div className="hidden md:block flex-1" />
+        <SaveButton onClick={onSave} className="hidden md:inline-block" />
+      </div>
     </div>
   );
 }

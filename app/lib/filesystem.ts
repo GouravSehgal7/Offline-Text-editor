@@ -8,14 +8,23 @@ export interface FileEntry {
   handle: FileSystemFileHandle;
 }
 
+export function isAbortError(err: unknown): boolean {
+  return err instanceof DOMException && err.name === "AbortError";
+}
+
+export function getErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
+
 async function getStoredFolderHandle(): Promise<FileSystemDirectoryHandle | null> {
   if (typeof window === "undefined") return null;
   try {
     const handle = await getItem<FileSystemDirectoryHandle>(FOLDER_HANDLE_KEY);
-    console.log("getStoredFolderHandle ",handle);
     if (!handle) return null;
     return handle;
-  } catch {
+  } catch (err) {
+    console.error("Failed to read stored folder handle:", err);
     await removeItem(FOLDER_HANDLE_KEY);
     return null;
   }
@@ -24,52 +33,61 @@ async function getStoredFolderHandle(): Promise<FileSystemDirectoryHandle | null
 export async function ensureFolderPermission(
   handle: FileSystemDirectoryHandle
 ): Promise<boolean> {
-  const permission = await handle.queryPermission({
-    mode: "readwrite",
-  });
-  if (permission === "granted") {
-    return true;
+  try {
+    const permission = await handle.queryPermission({ mode: "readwrite" });
+    if (permission === "granted") return true;
+    const requested = await handle.requestPermission({ mode: "readwrite" });
+    return requested.state === "granted";
+  } catch (err) {
+    console.error("Failed to verify folder permission:", err);
+    return false;
   }
-  const requested = await handle.requestPermission({
-    mode: "readwrite",
-  });
-  return requested.state === "granted";
 }
 
 export async function requestFolderPermission(
   handle: FileSystemDirectoryHandle
 ): Promise<boolean> {
-  const permission = await handle.requestPermission({ mode: "readwrite" });
-  return permission.state === "granted";
+  try {
+    const permission = await handle.requestPermission({ mode: "readwrite" });
+    return permission.state === "granted";
+  } catch (err) {
+    console.error("Failed to request folder permission:", err);
+    return false;
+  }
 }
 
 export async function selectFolder(): Promise<FileSystemDirectoryHandle | null> {
   try {
+    if (typeof window === "undefined" || !window.showDirectoryPicker) {
+      throw new Error("This browser does not support the File System Access API.");
+    }
     const handle = await window.showDirectoryPicker({ mode: "readwrite" });
     await setItem(FOLDER_HANDLE_KEY, handle);
     return handle;
-  } catch {
-    return null;
+  } catch (err) {
+    if (isAbortError(err)) return null;
+    console.error("Failed to select folder:", err);
+    throw err;
   }
 }
 
 export async function getLastUsedFolder(): Promise<FileSystemDirectoryHandle | null> {
-  const handle = await getStoredFolderHandle();
-  console.log("getLastUsedFolder",handle);
-  if (!handle) {
-    return null;
-  }
-  return handle;
+  return await getStoredFolderHandle();
 }
 
 export async function listFiles(
   dirHandle: FileSystemDirectoryHandle
 ): Promise<FileEntry[]> {
   const files: FileEntry[] = [];
-  for await (const [name, handle] of dirHandle.entries()) {
-    if (handle.kind === "file" && name.endsWith(".html")) {
-      files.push({ name, handle: handle as FileSystemFileHandle });
+  try {
+    for await (const [name, handle] of dirHandle.entries()) {
+      if (handle.kind === "file" && name.endsWith(".html")) {
+        files.push({ name, handle: handle as FileSystemFileHandle });
+      }
     }
+  } catch (err) {
+    console.error("Failed to list files:", err);
+    throw new Error("Could not read files from the selected folder.");
   }
   files.sort((a, b) => a.name.localeCompare(b.name));
   return files;
@@ -78,19 +96,36 @@ export async function listFiles(
 export async function readFile(
   fileHandle: FileSystemFileHandle
 ): Promise<string> {
-  const file = await fileHandle.getFile();
-  return await file.text();
+  try {
+    const file = await fileHandle.getFile();
+    return await file.text();
+  } catch (err) {
+    console.error("Failed to read file:", err);
+    throw new Error("Could not read the selected file.");
+  }
 }
 
 export async function writeFile(
   fileHandle: FileSystemFileHandle,
   content: string
 ): Promise<void> {
-  const writable = await fileHandle.createWritable();
-  await writable.write(content);
-  await writable.close();
-  console.log("writing done");
-  
+  try {
+    const writable = await fileHandle.createWritable();
+    try {
+      await writable.write(content);
+      await writable.close();
+    } catch (err) {
+      try {
+        await writable.abort();
+      } catch {
+        // ignore abort errors during cleanup
+      }
+      throw err;
+    }
+  } catch (err) {
+    console.error("Failed to write file:", err);
+    throw new Error("Could not save the file.");
+  }
 }
 
 export async function createFile(
@@ -98,14 +133,24 @@ export async function createFile(
   fileName: string
 ): Promise<FileSystemFileHandle> {
   const name = fileName.endsWith(".html") ? fileName : `${fileName}.html`;
-  return await dirHandle.getFileHandle(name, { create: true });
+  try {
+    return await dirHandle.getFileHandle(name, { create: true });
+  } catch (err) {
+    console.error("Failed to create file:", err);
+    throw new Error("Could not create the file.");
+  }
 }
 
 export async function deleteFile(
   dirHandle: FileSystemDirectoryHandle,
   fileName: string
 ): Promise<void> {
-  await dirHandle.removeEntry(fileName);
+  try {
+    await dirHandle.removeEntry(fileName);
+  } catch (err) {
+    console.error("Failed to delete file:", err);
+    throw new Error("Could not delete the file.");
+  }
 }
 
 export async function renameFile(
@@ -113,20 +158,38 @@ export async function renameFile(
   oldName: string,
   newName: string
 ): Promise<FileSystemFileHandle> {
-  const oldHandle = await dirHandle.getFileHandle(oldName);
-  const content = await readFile(oldHandle);
   const finalName = newName.endsWith(".html") ? newName : `${newName}.html`;
-  await deleteFile(dirHandle, oldName);
-  const newHandle = await dirHandle.getFileHandle(finalName, { create: true });
-  await writeFile(newHandle, content);
-  return newHandle;
+  if (finalName === oldName) {
+    try {
+      return await dirHandle.getFileHandle(oldName);
+    } catch (err) {
+      console.error("Failed to access file during rename:", err);
+      throw new Error("Could not rename the file.");
+    }
+  }
+  try {
+    const oldHandle = await dirHandle.getFileHandle(oldName);
+    const content = await readFile(oldHandle);
+    await deleteFile(dirHandle, oldName);
+    const newHandle = await dirHandle.getFileHandle(finalName, { create: true });
+    await writeFile(newHandle, content);
+    return newHandle;
+  } catch (err) {
+    console.error("Failed to rename file:", err);
+    if (err instanceof Error && err.message) throw err;
+    throw new Error("Could not rename the file.");
+  }
 }
 
 export async function setLastOpenedFile(fileName: string | null) {
-  if (fileName) {
-    await setItem(LAST_FILE_KEY, fileName);
-  } else {
-    await removeItem(LAST_FILE_KEY);
+  try {
+    if (fileName) {
+      await setItem(LAST_FILE_KEY, fileName);
+    } else {
+      await removeItem(LAST_FILE_KEY);
+    }
+  } catch (err) {
+    console.error("Failed to persist last opened file:", err);
   }
 }
 

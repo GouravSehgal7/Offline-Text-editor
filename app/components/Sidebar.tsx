@@ -14,18 +14,23 @@ import {
   clearStoredFolder,
   FileEntry,
   ensureFolderPermission,
+  getErrorMessage,
 } from "@/app/lib/filesystem";
 
 interface SidebarProps {
   onFileOpen: (content: string, fileName: string) => void;
   currentFile: string | null;
   isModified: boolean;
+  isOpen: boolean;
+  onClose: () => void;
 }
 
 export default function Sidebar({
   onFileOpen,
   currentFile,
   isModified,
+  isOpen,
+  onClose,
 }: SidebarProps) {
   const [dirHandle, setDirHandle] =
     useState<FileSystemDirectoryHandle | null>(null);
@@ -37,9 +42,11 @@ export default function Sidebar({
   const [showNewFileInput, setShowNewFileInput] = useState(false);
 
   const refreshFiles = useCallback(async (handle: FileSystemDirectoryHandle) => {
+    const allowed = await ensureFolderPermission(handle);
+    if (!allowed) {
+      throw new Error("Folder permission was not granted.");
+    }
     const entries = await listFiles(handle);
-    const allowed = ensureFolderPermission(handle)
-    if(!allowed) alert("folder permission could not be auto discribed")
     setFiles(entries);
   }, []);
 
@@ -50,10 +57,9 @@ export default function Sidebar({
 
   useEffect(() => {
     async function init() {
-      const handle = await getLastUsedFolder();
-      console.log("last used folder ", handle);
-      
-      if (handle) {
+      try {
+        const handle = await getLastUsedFolder();
+        if (!handle) return;
         setDirHandle(handle);
         setFolderName(handle.name);
         await refreshFiles(handle);
@@ -63,105 +69,167 @@ export default function Sidebar({
             const fileHandle = await handle.getFileHandle(lastFile);
             const content = await readFile(fileHandle as FileSystemFileHandle);
             onFileOpenRef.current(content, lastFile);
-          } catch {
+          } catch (err) {
+            console.error("Failed to restore last opened file:", err);
             await setLastOpenedFile(null);
           }
         }
+      } catch (err) {
+        console.error("Failed to initialize folder:", err);
+        window.alert(getErrorMessage(err, "Failed to load the previously selected folder."));
       }
     }
-    init();
+    void init();
   }, [refreshFiles]);
 
   const handleSelectFolder = async () => {
-    const handle = await selectFolder();
-    console.log(" select folder " , handle);
-    
-    if (handle) {
+    try {
+      const handle = await selectFolder();
+      if (!handle) return;
       setDirHandle(handle);
       setFolderName(handle.name);
       await refreshFiles(handle);
+      onClose();
+    } catch (err) {
+      console.error("Failed to select folder:", err);
+      window.alert(getErrorMessage(err, "Failed to select folder."));
     }
   };
 
   const handleOpenFile = async (entry: FileEntry) => {
     if (isModified) {
-      const proceed = window.confirm(
-        "You have unsaved changes. Discard and open another file?"
-      );
+      const proceed = window.confirm("You have unsaved changes. Discard and open another file?");
       if (!proceed) return;
     }
-    const content = await readFile(entry.handle);
-    await setLastOpenedFile(entry.name);
-    onFileOpen(content, entry.name);
+    try {
+      if (dirHandle) {
+        const allowed = await ensureFolderPermission(dirHandle);
+        if (!allowed) {
+          window.alert("Folder permission is required to open files.");
+          return;
+        }
+      }
+      const content = await readFile(entry.handle);
+      await setLastOpenedFile(entry.name);
+      onFileOpen(content, entry.name);
+      onClose();
+    } catch (err) {
+      console.error("Failed to open file:", err);
+      window.alert(getErrorMessage(err, "Failed to open file."));
+    }
   };
 
   const handleCreateFile = async () => {
     if (!dirHandle || !newFileName.trim()) return;
-    const allowed = await ensureFolderPermission(dirHandle);
-
-    if (!allowed) {
-      alert("Folder permission required");
-      return;
+    try {
+      const allowed = await ensureFolderPermission(dirHandle);
+      if (!allowed) {
+        window.alert("Folder permission is required.");
+        return;
+      }
+      const name = newFileName.trim();
+      const finalName = name.endsWith(".html") ? name : `${name}.html`;
+      await createFile(dirHandle, name);
+      setNewFileName("");
+      setShowNewFileInput(false);
+      await refreshFiles(dirHandle);
+      const fileHandle = await dirHandle.getFileHandle(finalName);
+      const content = await readFile(fileHandle as FileSystemFileHandle);
+      await setLastOpenedFile(finalName);
+      onFileOpen(content, finalName);
+      onClose();
+    } catch (err) {
+      console.error("Failed to create file:", err);
+      window.alert(getErrorMessage(err, "Failed to create file."));
     }
-    const name = newFileName.trim();
-    await createFile(dirHandle, name);
-    const finalName = name.endsWith(".html") ? name : `${name}.html`;
-    setNewFileName("");
-    setShowNewFileInput(false);
-    await refreshFiles(dirHandle);
-    const fileHandle = await dirHandle.getFileHandle(finalName);
-    const content = await readFile(fileHandle as FileSystemFileHandle);
-    await setLastOpenedFile(finalName);
-    onFileOpen(content, finalName);
   };
 
   const handleDeleteFile = async (entry: FileEntry) => {
     if (!dirHandle) return;
-    const allowed = await ensureFolderPermission(dirHandle);
-    if (!allowed) {
-      alert("Folder permission required");
-      return;
+    const confirmed = window.confirm(`Delete "${entry.name}"?`);
+    if (!confirmed) return;
+    try {
+      const allowed = await ensureFolderPermission(dirHandle);
+      if (!allowed) {
+        window.alert("Folder permission is required.");
+        return;
+      }
+      await deleteFile(dirHandle, entry.name);
+      if (currentFile === entry.name) {
+        await setLastOpenedFile(null);
+      }
+      await refreshFiles(dirHandle);
+    } catch (err) {
+      console.error("Failed to delete file:", err);
+      window.alert(getErrorMessage(err, "Failed to delete file."));
     }
-    const confirm = window.confirm(`Delete "${entry.name}"?`);
-    if (!confirm) return;
-    await deleteFile(dirHandle, entry.name);
-    if (currentFile === entry.name) {
-      await setLastOpenedFile(null);
-    }
-    await refreshFiles(dirHandle);
   };
 
   const handleRename = async (entry: FileEntry) => {
     if (!dirHandle || !renameValue.trim()) return;
-    const allowed = await ensureFolderPermission(dirHandle);
-    if (!allowed) {
-      alert("Folder permission required");
-      return;
+    try {
+      const allowed = await ensureFolderPermission(dirHandle);
+      if (!allowed) {
+        window.alert("Folder permission is required.");
+        return;
+      }
+      const newName = renameValue.trim();
+      const finalName = newName.endsWith(".html") ? newName : `${newName}.html`;
+      await renameFile(dirHandle, entry.name, newName);
+      if (currentFile === entry.name) {
+        await setLastOpenedFile(finalName);
+        const renamedHandle = await dirHandle.getFileHandle(finalName);
+        const content = await readFile(renamedHandle);
+        onFileOpen(content, finalName);
+      }
+      setRenaming(null);
+      setRenameValue("");
+      await refreshFiles(dirHandle);
+    } catch (err) {
+      console.error("Failed to rename file:", err);
+      window.alert(getErrorMessage(err, "Failed to rename file."));
     }
-    const newName = renameValue.trim();
-    await renameFile(dirHandle, entry.name, newName);
-    const finalName = newName.endsWith(".html") ? newName : `${newName}.html`;
-    if (currentFile === entry.name) {
-      await setLastOpenedFile(finalName);
-      onFileOpen(await readFile(await dirHandle.getFileHandle(finalName)), finalName);
-    }
-    setRenaming(null);
-    setRenameValue("");
-    await refreshFiles(dirHandle);
   };
 
   const handleDisconnect = async () => {
-    await clearStoredFolder();
-    setDirHandle(null);
-    setFolderName(null);
-    setFiles([]);
+    try {
+      await clearStoredFolder();
+      setDirHandle(null);
+      setFolderName(null);
+      setFiles([]);
+    } catch (err) {
+      console.error("Failed to disconnect folder:", err);
+      window.alert(getErrorMessage(err, "Failed to disconnect folder."));
+    }
   };
 
   return (
-    <aside className="w-64 min-w-[256px] bg-sidebar-bg border-r border-border flex flex-col h-full">
+    <>
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/40 md:hidden"
+          onClick={onClose}
+        />
+      )}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 w-72 max-w-[85vw] bg-sidebar-bg border-r border-border flex flex-col h-full transform transition-transform duration-200 md:static md:z-auto md:translate-x-0 md:w-64 md:min-w-[256px] md:max-w-none ${
+          isOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
       {/* Header */}
       <div className="p-4 border-b border-border">
-        <h2 className="text-sm font-semibold text-foreground mb-3">Files</h2>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-sm font-semibold text-foreground">Files</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="md:hidden text-muted hover:text-foreground cursor-pointer p-1"
+            title="Close"
+            aria-label="Close files"
+          >
+            ✕
+          </button>
+        </div>
         {!dirHandle ? (
           <button
             type="button"
@@ -276,7 +344,7 @@ export default function Sidebar({
                         >
                           {entry.name}
                         </span>
-                        <div className="hidden group-hover:flex items-center gap-1">
+                        <div className="flex md:hidden md:group-hover:flex items-center gap-1">
                           <button
                             type="button"
                             onClick={(e) => {
@@ -319,6 +387,7 @@ export default function Sidebar({
           Data stored on your device
         </p>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }

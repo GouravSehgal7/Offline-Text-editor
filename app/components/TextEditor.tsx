@@ -26,14 +26,18 @@ interface TextEditorProps {
   initialContent: string;
   onSave: (html: string) => void;
   fileName: string | null;
+  isModified: boolean;
   onModifiedChange: (modified: boolean) => void;
+  onMenuClick: () => void;
 }
 
 export default function TextEditor({
   initialContent,
   onSave,
   fileName,
+  isModified,
   onModifiedChange,
+  onMenuClick,
 }: TextEditorProps) {
   const editor = useEditor({
     extensions: [
@@ -74,14 +78,19 @@ export default function TextEditor({
   const handleSave = useCallback(() => {
     if (!editor) return;
     onSave(editor.getHTML());
-    onModifiedChange(false);
-  }, [editor, onSave, onModifiedChange]);
+  }, [editor, onSave]);
 
   if (!editor) return null;
 
   return (
     <div className="flex flex-col flex-1 min-h-0">
-      <Toolbar editor={editor} onSave={handleSave} fileName={fileName} />
+      <Toolbar
+        editor={editor}
+        onSave={handleSave}
+        fileName={fileName}
+        isModified={isModified}
+        onMenuClick={onMenuClick}
+      />
       <div className="flex-1 overflow-y-auto bg-white border border-border rounded-b-lg">
         <EditorContent editor={editor} />
       </div>
