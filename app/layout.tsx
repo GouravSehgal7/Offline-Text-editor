@@ -1,7 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { SITE_DESCRIPTION, SITE_NAME, siteUrl } from "./lib/site";
-import Head from "next/head";
+import {
+  HOME_DESCRIPTION,
+  HOME_TITLE,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TAGLINE,
+  siteUrl,
+} from "./lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -16,32 +22,33 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   verification: {
-    google: 'oaIRMayhGFEGfuqC-Igai2DNQyBCEqr9uCk5CDvIqt8',
+    google: "oaIRMayhGFEGfuqC-Igai2DNQyBCEqr9uCk5CDvIqt8",
   },
-
   metadataBase: new URL(siteUrl()),
   title: {
-    default: `${SITE_NAME} | Private Offline HTML Editor`,
-    template: `%s | ${SITE_NAME}`,
+    default: HOME_TITLE,
+    template: "%s",
   },
-  description: SITE_DESCRIPTION,
+  description: HOME_DESCRIPTION,
   keywords: [
-    "offline html editor",
-    "local html editor",
-    "offline text editor",
-    "browser html editor",
-    "edit html files locally",
-    "private html editor",
-    "no upload html editor",
-    "file system access editor",
-    "offline web editor",
-    "html editor chrome",
+    "online notepad",
+    "free online notepad",
+    "offline writing pad",
+    "online writing pad",
+    "free writing pad",
+    "browser notepad",
+    "private online notepad",
+    "simple writing tool",
+    "write text online",
+    "notepad without login",
+    "local file notepad",
+    "online document writing tool",
   ],
-  applicationName: SITE_NAME,
+  applicationName: `${SITE_NAME} — ${SITE_TAGLINE}`,
   authors: [{ name: SITE_NAME }],
   creator: SITE_NAME,
   publisher: SITE_NAME,
-  category: "software",
+  category: "productivity",
   alternates: {
     canonical: siteUrl("/"),
   },
@@ -50,12 +57,12 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: siteUrl("/"),
     siteName: SITE_NAME,
-    title: `${SITE_NAME} | Private Offline HTML Editor`,
-    description: SITE_DESCRIPTION,
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
-    title: `${SITE_NAME} | Private Offline HTML Editor`,
+    title: HOME_TITLE,
     description: SITE_DESCRIPTION,
   },
   robots: {
@@ -71,7 +78,7 @@ export const metadata: Metadata = {
   },
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: "/favicon.ico",
+    icon: "/favicon.svg",
   },
 };
 
@@ -87,17 +94,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <>
-      <Head>
-        <meta name="google-site-verification" content="oaIRMayhGFEGfuqC-Igai2DNQyBCEqr9uCk5CDvIqt8" />
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-      </Head>
-      <html
-        lang="en"
-        className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-      >
-        <body className="min-h-full flex flex-col" suppressHydrationWarning={true}>{children}</body>
-      </html>
-    </>
+    <html
+      lang="en"
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+    >
+      <body className="min-h-full flex flex-col" suppressHydrationWarning={true}>{children}</body>
+    </html>
   );
 }

@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
+import { SITE_NAME, SITE_TAGLINE } from "./lib/site";
 
-export const alt = "Offline Text Editor — private local HTML editing in your browser";
+export const alt = `${SITE_NAME} — free online notepad for everyday writing`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -34,37 +35,40 @@ export default function OpenGraphImage() {
               fontWeight: 700,
             }}
           >
-            &lt;/&gt;
+            W
           </div>
           <span style={{ fontSize: "26px", fontWeight: 600, color: "#1a1a1a" }}>
-            Offline Text Editor
+            {SITE_NAME}
+          </span>
+          <span style={{ fontSize: "22px", color: "#6b7280" }}>
+            {SITE_TAGLINE}
           </span>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           <div
             style={{
-              fontSize: "72px",
+              fontSize: "66px",
               fontWeight: 800,
-              lineHeight: 1.1,
+              lineHeight: 1.12,
               color: "#111827",
               letterSpacing: "-2px",
             }}
           >
-            Edit local HTML files privately, right in your browser.
+            A simple online writing pad for everyday text.
           </div>
           <div style={{ fontSize: "30px", color: "#6b7280" }}>
-            No uploads. No accounts. Your files stay on your device.
+            Format documents, save .html files to your own folder, no account needed.
           </div>
         </div>
         <div style={{ display: "flex", gap: "16px", fontSize: "22px", color: "#2563eb" }}>
           <div style={{ border: "1px solid #bfdbfe", borderRadius: "999px", padding: "10px 22px" }}>
-            Offline-first
-          </div>
-          <div style={{ border: "1px solid #bfdbfe", borderRadius: "999px", padding: "10px 22px" }}>
-            Local folder access
-          </div>
-          <div style={{ border: "1px solid #bfdbfe", borderRadius: "999px", padding: "10px 22px" }}>
             Free to use
+          </div>
+          <div style={{ border: "1px solid #bfdbfe", borderRadius: "999px", padding: "10px 22px" }}>
+            Local file support
+          </div>
+          <div style={{ border: "1px solid #bfdbfe", borderRadius: "999px", padding: "10px 22px" }}>
+            Private by design
           </div>
         </div>
       </div>

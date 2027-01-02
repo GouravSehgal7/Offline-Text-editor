@@ -1,8 +1,8 @@
-# Offline Web Editor
+# Writepad — Free Online Notepad
 
-A browser-based offline HTML editor that lets you create, edit, and manage files directly from a local folder on your device.
+A browser-based writing pad for everyday text that lets you write, format, and manage `.html` documents directly from a local folder on your device.
 
-The goal of this project is to provide a lightweight editing experience where your files stay on your machine instead of being uploaded to any server. It uses the browser's File System Access API to securely connect with a user-selected folder and perform file operations directly from the web application.
+The goal of this project is to provide a lightweight writing experience where your files stay on your machine instead of being uploaded to any server. It uses the browser's File System Access API to securely connect with a user-selected folder and perform file operations directly from the web application.
 
 ## Features
 
@@ -11,7 +11,7 @@ The goal of this project is to provide a lightweight editing experience where yo
 * Rename files
 * Delete files
 * Open previously used folders after refresh
-* Offline-first workflow
+* Local-first workflow with files saved to your chosen folder
 * Data remains stored on your device
 
 ## How to Use

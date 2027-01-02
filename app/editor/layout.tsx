@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { siteUrl } from "../lib/site";
-
-const EDITOR_TITLE = "Open the Offline HTML Editor";
-const EDITOR_DESCRIPTION =
-  "Launch the browser-based offline HTML editor and save files directly to a local folder on your device, with no uploads or accounts.";
+import {
+  EDITOR_DESCRIPTION,
+  EDITOR_TITLE,
+  SITE_NAME,
+  siteUrl,
+} from "../lib/site";
 
 export const metadata: Metadata = {
   title: EDITOR_TITLE,
@@ -12,13 +13,26 @@ export const metadata: Metadata = {
     canonical: siteUrl("/editor"),
   },
   openGraph: {
+    type: "website",
+    locale: "en_US",
+    siteName: SITE_NAME,
     title: EDITOR_TITLE,
     description: EDITOR_DESCRIPTION,
     url: siteUrl("/editor"),
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "Writepad — free online notepad for everyday writing",
+      },
+    ],
   },
   twitter: {
+    card: "summary_large_image",
     title: EDITOR_TITLE,
     description: EDITOR_DESCRIPTION,
+    images: ["/opengraph-image"],
   },
 };
 

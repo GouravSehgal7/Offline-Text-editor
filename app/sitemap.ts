@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { siteUrl } from "./lib/site";
 
-const LAST_MODIFIED = "2026-12-31";
+const LAST_MODIFIED = "2027-01-02";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [

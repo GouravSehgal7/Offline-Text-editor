@@ -382,7 +382,7 @@ export default function Sidebar({
       {/* Footer */}
       <div className="p-3 border-t border-border">
         <p className="text-[11px] text-muted text-center leading-relaxed">
-          Offline Web Editor
+          Writepad
           <br />
           Data stored on your device
         </p>
